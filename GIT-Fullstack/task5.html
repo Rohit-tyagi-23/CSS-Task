@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FocusBoard</title>
+  <style>
+    /* ---------- Theme tokens ---------- */
+    :root {
+      --bg-page: #F8FAFC;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F1F5F9;
+      --text-primary: #0F172A;
+      --text-muted: #64748B;
+      --border-color: #CBD5E1;
+      --accent: #2563EB;
+      --accent-contrast: #FFFFFF;
+      --shadow: 0 4px 24px rgba(15, 23, 42, 0.08);
+
+      --high-accent: #EF4444;
+      --high-bg: #FEE2E2;
+      --high-text: #B91C1C;
+      --medium-accent: #F59E0B;
+      --medium-bg: #FEF3C7;
+      --medium-text: #B45309;
+      --low-accent: #10B981;
+      --low-bg: #D1FAE5;
+      --low-text: #047857;
+    }
+
+    body.dark-theme {
+      --bg-page: #0B1120;
+      --bg-surface: #1E293B;
+      --bg-subtle: #0F172A;
+      --text-primary: #F8FAFC;
+      --text-muted: #94A3B8;
+      --border-color: #334155;
+      --accent: #3B82F6;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    /* ---------- Base ---------- */
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Google Sans', system-ui, -apple-system, sans-serif;
+      font-size: 1rem;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      transition: background-color 0.25s ease, color 0.25s ease, opacity 0.2s ease;
+    }
+
+    button, input, select { font-family: inherit; }
+
+    /* ---------- App shell ---------- */
+    .app-container {
+      max-width: 650px;
+      margin: 40px auto;
+      padding: 24px;
+      border-radius: 14px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow);
+      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .app-header,
+    .task-form,
+    .task-item,
+    .app-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .app-header { margin-bottom: 20px; }
+
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      color: var(--text-primary);
+    }
+
+    /* ---------- Buttons ---------- */
+    button {
+      cursor: pointer;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+
+    #theme-toggle,
+    #clear-completed {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 6px 12px;
+    }
+
+    #clear-completed {
+      background: transparent;
+      border-color: transparent;
+      color: var(--accent);
+      font-weight: 500;
+      padding: 6px 0;
+    }
+
+    #theme-toggle:hover { border-color: var(--accent); }
+    #clear-completed:hover { text-decoration: underline; }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* ---------- Form ---------- */
+    .task-form {
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .task-form input,
+    .task-form select {
+      font-size: 0.9375rem;
+      font-weight: 400;
+      line-height: 1.4;
+      padding: 10px 14px;
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .task-form input { flex: 1; min-width: 0; }
+    .task-form input::placeholder { color: var(--text-muted); }
+
+    .task-form button[type="submit"] {
+      background: var(--accent);
+      color: var(--accent-contrast);
+      border: none;
+      border-radius: 8px;
+      padding: 11px 18px;
+    }
+
+    .task-form button[type="submit"]:hover { filter: brightness(1.1); }
+
+    /* ---------- Filters ---------- */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .filter-btn {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      padding: 5px 14px;
+    }
+
+    .filter-btn:hover { color: var(--text-primary); }
+
+    .filter-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-contrast);
+    }
+
+    /* ---------- Task list ---------- */
+    .task-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .task-item {
+      gap: 12px;
+      padding: 12px 14px;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-left: 4px solid var(--border-color);
+      border-radius: 8px;
+      transition: background-color 0.25s ease, color 0.25s ease, opacity 0.2s ease;
+    }
+
+    .task-item.priority-high { border-left-color: var(--high-accent); }
+    .task-item.priority-medium { border-left-color: var(--medium-accent); }
+    .task-item.priority-low { border-left-color: var(--low-accent); }
+
+    .task-check {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      flex-shrink: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .task-text {
+      flex: 1;
+      min-width: 0;
+      font-size: 0.9375rem;
+      font-weight: 500;
+      line-height: 1.45;
+      color: var(--text-primary);
+      overflow-wrap: anywhere;
+      transition: color 0.25s ease, opacity 0.2s ease;
+    }
+
+    .task-edit {
+      flex: 1;
+      min-width: 0;
+      font-size: 0.9375rem;
+      font-weight: 500;
+      line-height: 1.45;
+      padding: 2px 8px;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+    }
+
+    .task-item.completed {
+      opacity: 0.6;
+    }
+
+    .task-item.completed .task-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .pill {
+      font-size: 0.6875rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .priority-high .pill { background: var(--high-bg); color: var(--high-text); }
+    .priority-medium .pill { background: var(--medium-bg); color: var(--medium-text); }
+    .priority-low .pill { background: var(--low-bg); color: var(--low-text); }
+
+    .delete-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.9375rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .delete-btn:hover { color: var(--high-accent); }
+
+    .empty-state {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.9375rem;
+      padding: 20px 0;
+    }
+
+    /* ---------- Footer ---------- */
+    .app-footer {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-color);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 500px) {
+      .app-container { margin: 16px; padding: 18px; }
+      .task-form { flex-direction: column; align-items: stretch; }
+      .task-form input,
+      .task-form select,
+      .task-form button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <h1>FocusBoard</h1>
+      <button id="theme-toggle" type="button">🌙 Dark Mode</button>
+    </header>
+
+    <form id="task-form" class="task-form">
+      <input type="text" id="task-input" placeholder="What needs to be done?" required />
+      <select id="priority-select" aria-label="Priority">
+        <option value="low">Low</option>
+        <option value="medium" selected>Medium</option>
+        <option value="high">High</option>
+      </select>
+      <button type="submit">Add Task</button>
+    </form>
+
+    <div class="filter-bar" id="filter-bar">
+      <button type="button" class="filter-btn active" data-filter="all">All</button>
+      <button type="button" class="filter-btn" data-filter="active">Active</button>
+      <button type="button" class="filter-btn" data-filter="completed">Completed</button>
+    </div>
+
+    <ul id="task-list" class="task-list"></ul>
+
+    <footer class="app-footer">
+      <span id="task-counter">0 tasks remaining</span>
+      <button type="button" id="clear-completed">Clear Completed</button>
+    </footer>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
